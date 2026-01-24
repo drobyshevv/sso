@@ -1,3 +1,5 @@
 #local config
 config/local.yaml
-cmd
+
+
+cmd/server
