@@ -6,12 +6,14 @@ import (
 	"net"
 
 	"github.com/drobyshevv/sso/internal/grpc/auth"
+	"github.com/drobyshevv/sso/internal/storage/postgres"
 	"google.golang.org/grpc"
 )
 
 type App struct {
 	log        *slog.Logger
 	gRPCServer *grpc.Server
+	Storage    *postgres.Storage
 	port       int
 }
 
@@ -58,7 +60,13 @@ func (a *App) Run() error {
 func (a *App) Stop() {
 	const op = "grpcapp.Stop"
 
-	a.log.With(slog.String("op", op)).Info("stopping grpc server", slog.Int("port", a.port))
+	if a.gRPCServer != nil {
+		a.gRPCServer.Stop()
+	}
 
-	a.gRPCServer.GracefulStop()
+	if a.Storage != nil {
+		if err := a.Storage.Close(); err != nil {
+			fmt.Printf("failed to close storage: %v\n", err)
+		}
+	}
 }
