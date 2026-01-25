@@ -18,16 +18,3 @@ func New(log *slog.Logger, grpcPort int) *App {
 		GRPCSrv: grpcApp,
 	}
 }
-
-func MustRun() {
-
-}
-
-func Run() {
-	//Listenner
-	//Grpc Serve
-}
-
-func Stop() {
-	//Graseful stop
-}

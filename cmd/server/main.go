@@ -3,7 +3,10 @@ package main
 import (
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
 
+	"github.com/drobyshevv/sso/internal/app"
 	"github.com/drobyshevv/sso/internal/config"
 )
 
@@ -20,9 +23,18 @@ func main() {
 
 	log.Info("startinf application", slog.String("config", cfg.Env))
 
-	//TODO: инициализация приложение (app)
+	application := app.New(log, cfg.Grpc.Port)
 
-	//TODO: запуск gRPC-сервер
+	go application.GRPCSrv.MustRun()
+	stop := make(chan os.Signal, 1)
+
+	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
+
+	sign := <-stop
+
+	log.Info("stopping application", slog.String("signal", sign.String()))
+
+	application.GRPCSrv.Stop()
 }
 
 func setupLogger(env string) *slog.Logger {
