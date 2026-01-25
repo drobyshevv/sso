@@ -9,9 +9,10 @@ import (
 )
 
 type Config struct {
-	Env  string     `yaml:"env" env-default:"local"`
-	Grpc GRPcConfig `yaml:"grpc"`
-	DB   DBConfig   `yaml:"db"`
+	Env      string        `yaml:"env" env-default:"local"`
+	TokenTTl time.Duration `yaml:"token_ttl" env-required:"true"`
+	Grpc     GRPcConfig    `yaml:"grpc"`
+	DB       DBConfig      `yaml:"db"`
 }
 
 type GRPcConfig struct {
@@ -29,7 +30,7 @@ type DBConfig struct {
 }
 
 func MustLoad() *Config {
-	path := fetchCofigPath()
+	path := fetchConfigPath()
 
 	if path == "" {
 		panic("config path is empty")
@@ -48,7 +49,7 @@ func MustLoad() *Config {
 	return &cfg
 }
 
-func fetchCofigPath() string {
+func fetchConfigPath() string {
 	var path string
 
 	flag.StringVar(&path, "config", "", "path to config")

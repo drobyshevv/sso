@@ -1,9 +1,12 @@
-package auth
+package authgrpc
 
 import (
 	"context"
+	"errors"
 
 	ssov1 "github.com/drobyshevv/protos-sso/sso/v1"
+	authservice "github.com/drobyshevv/sso/internal/services/auth"
+	"github.com/drobyshevv/sso/internal/storage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -30,11 +33,12 @@ type Auth interface {
 }
 
 type ServerAPI struct {
+	auth Auth
 	ssov1.UnimplementedSSOServiceServer
 }
 
-func Register(gRPC *grpc.Server) {
-	ssov1.RegisterSSOServiceServer(gRPC, &ServerAPI{})
+func RegisterServ(gRPC *grpc.Server, auth Auth) {
+	ssov1.RegisterSSOServiceServer(gRPC, &ServerAPI{auth: auth})
 }
 
 const (
@@ -43,17 +47,59 @@ const (
 
 func (s *ServerAPI) Login(ctx context.Context, req *ssov1.LoginRequest) (*ssov1.LoginResponse, error) {
 
-	return &ssov1.LoginResponse{}, nil
+	if err := validateLogin(req); err != nil {
+		return nil, err
+	}
+
+	token, err := s.auth.Login(ctx, req.GetEmail(), req.GetPassword(), int64(req.GetAppId()))
+	if err != nil {
+		if errors.Is(err, authservice.ErrInvalidCredentials) {
+			return nil, status.Error(codes.InvalidArgument, "invalid email or password")
+		}
+		return nil, status.Error(codes.Internal, "failed to login")
+	}
+
+	return &ssov1.LoginResponse{
+		Token: token,
+	}, nil
 }
 
-func (s *ServerAPI) RegisterNewUser(ctx context.Context, req *ssov1.RegisterRequest) (*ssov1.RegisterResponse, error) {
+func (s *ServerAPI) Register(ctx context.Context, req *ssov1.RegisterRequest) (*ssov1.RegisterResponse, error) {
 
-	return &ssov1.RegisterResponse{}, nil
+	if err := validateRegister(req); err != nil {
+		return nil, err
+	}
+
+	userID, err := s.auth.RegisterNewUser(ctx, req.GetEmail(), req.GetPassword())
+	if err != nil {
+		if errors.Is(err, storage.ErrUserExists) {
+			return nil, status.Error(codes.AlreadyExists, "user already exists")
+		}
+		return nil, status.Error(codes.Internal, "failed to register")
+	}
+
+	return &ssov1.RegisterResponse{
+		UserId: userID,
+	}, nil
 }
 
 func (s *ServerAPI) IsAdmin(ctx context.Context, req *ssov1.IsAdminRequest) (*ssov1.IsAdminResponse, error) {
 
-	return &ssov1.IsAdminResponse{}, nil
+	if err := validateIsAdmin(req); err != nil {
+		return nil, err
+	}
+
+	isAdmin, err := s.auth.IsAdmin(ctx, req.GetUserId())
+	if err != nil {
+		if errors.Is(err, storage.ErrUserNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		return nil, status.Error(codes.Internal, "failed to check admin status")
+	}
+
+	return &ssov1.IsAdminResponse{
+		IsAdmin: isAdmin,
+	}, nil
 }
 
 func validateLogin(req *ssov1.LoginRequest) error {

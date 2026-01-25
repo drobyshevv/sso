@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"net"
 
-	"github.com/drobyshevv/sso/internal/grpc/auth"
+	authgrpc "github.com/drobyshevv/sso/internal/grpc/auth"
 	"github.com/drobyshevv/sso/internal/storage/postgres"
 	"google.golang.org/grpc"
 )
@@ -17,10 +17,10 @@ type App struct {
 	port       int
 }
 
-func New(log *slog.Logger, port int) *App {
+func New(log *slog.Logger, port int, authService authgrpc.Auth) *App {
 	grpcServer := grpc.NewServer()
 
-	auth.Register(grpcServer)
+	authgrpc.RegisterServ(grpcServer, authService)
 
 	return &App{
 		log:        log,

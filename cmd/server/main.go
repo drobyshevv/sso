@@ -24,7 +24,7 @@ func main() {
 
 	log.Info("startinf application", slog.String("config", cfg.Env))
 
-	application := app.New(log, cfg.Grpc.Port, cfg.DB)
+	application := app.New(log, cfg)
 
 	go func() {
 		if err := application.GRPCSrv.Run(); err != nil {
