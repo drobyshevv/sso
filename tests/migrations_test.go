@@ -13,7 +13,7 @@ import (
 )
 
 func TestMigrations(t *testing.T) {
-	dsn := "postgres://ilya:919256@localhost:5432/testDB?sslmode=disable"
+	dsn := "postgres://user:pass@localhost:5432/testDB?sslmode=disable"
 	migrationsPath := "../migrations"
 
 	m, err := migrate.New("file://"+migrationsPath, dsn)
